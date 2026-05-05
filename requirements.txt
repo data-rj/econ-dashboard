@@ -1,0 +1,8 @@
+streamlit
+fredapi
+pandas
+matplotlib
+yfinance
+openpyxl
+pandas-datareader
+numpy
