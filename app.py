@@ -181,6 +181,8 @@ def style_fig(fig, axes_list):
 
 def legend_style(ax):
     leg = ax.get_legend()
+    if leg is None:
+        leg = ax.legend(loc="best", fontsize=8, frameon=True)
     if leg:
         leg.get_frame().set_facecolor("#ffffff")
         leg.get_frame().set_edgecolor(AXIS_COLOR)
