@@ -190,6 +190,12 @@ def legend_style(ax):
             text.set_color(TEXT_COLOR)
             text.set_fontsize(8)
 
+def years_control(label, default, key):
+    col, _ = st.columns([1, 5])
+    with col:
+        return st.number_input(label, min_value=1, max_value=50,
+                                value=default, step=1, key=key)
+
 # ── FRED + data loading ─────────────────────────────────────────────────────────
 @st.cache_resource
 def get_fred():
@@ -407,7 +413,8 @@ if section == "🏛  US Economy":
 
     with col1:
         latest_gdp_date = gdp.index.max()
-        start = latest_gdp_date - pd.DateOffset(years=3)
+        yrs_gdp_short = years_control("Year", 3, "yrs_gdp_short")
+        start = latest_gdp_date - pd.DateOffset(years=yrs_gdp_short)
         df_f = pd.DataFrame({"QoQ CAGR": gdp_cagr, "YoY Growth": gdp_yoy}).dropna()
         df_f = df_f[df_f.index >= start]
 
