@@ -1090,50 +1090,45 @@ elif section == "📐  Other Indicators":
     st.markdown("</div>", unsafe_allow_html=True)
     plt.close(fig)
 
-    # Employment diffusion — local file
+    # Employment diffusion — FRED
     st.markdown("<div class='section-header'>Employment Diffusion</div>", unsafe_allow_html=True)
-    diff_raw = load_local_file("tcb6mosdiffusion.xlsx", "excel")
-    if diff_raw is not None:
-        diff_raw["Date"] = pd.to_datetime(diff_raw["Date"])
-        diffusion = diff_raw.set_index("Date")["6mosDiffusion"]
-        employ    = D["employ"]
-        emp_chg   = employ.diff(1)
-        emp_3mma  = emp_chg.rolling(3).mean()
-        df_d = pd.DataFrame({
-            "Job Growth":  emp_chg,
-            "3MMA":        emp_3mma,
-            "Diffusion":   diffusion,
-        })
-        start = df_d.index.max() - pd.DateOffset(years=3)
-        df_d_f = df_d[df_d.index >= start].dropna(subset=["Job Growth"])
+    diffusion = D["employ_diffusion_6mo"]
+    employ    = D["employ"]
+    emp_chg   = employ.diff(1)
+    emp_3mma  = emp_chg.rolling(3).mean()
+    df_d = pd.DataFrame({
+        "Job Growth":  emp_chg,
+        "3MMA":        emp_3mma,
+        "Diffusion":   diffusion,
+    })
+    start = df_d.index.max() - pd.DateOffset(years=3)
+    df_d_f = df_d[df_d.index >= start].dropna(subset=["Job Growth"])
 
-        fig, ax1 = plt.subplots(figsize=(12, 4))
-        ax1.bar(df_d_f.index, df_d_f["Job Growth"], color="#1a3a6b", width=20, alpha=0.5,
-                label=f"Job Growth: {df_d_f['Job Growth'].dropna().index[-1].strftime('%b')} @ {df_d_f['Job Growth'].dropna().iloc[-1]:,.0f}")
-        ax1.plot(df_d_f.index, df_d_f["3MMA"], color="#1a3a6b", lw=2,
-                 label=f"3MMA: {df_d_f['3MMA'].dropna().index[-1].strftime('%b')} @ {df_d_f['3MMA'].dropna().iloc[-1]:,.0f}")
-        ax1.set_ylabel("Employment Change (000s)", color=TEXT_COLOR)
-        ax2 = ax1.twinx()
-        ax2.plot(df_d_f.index, df_d_f["Diffusion"], color="#b91c1c", lw=2,
-                 label=f"6-Mo Diffusion: {df_d_f['Diffusion'].dropna().index[-1].strftime('%b')} @ {df_d_f['Diffusion'].dropna().iloc[-1]:.1f}%")
-        ax2.axhline(50, color="#b8860b", lw=1, linestyle="--", alpha=0.8, label="50 = Neutral")
-        ax2.set_ylabel("Diffusion Index (%)", color="#b91c1c")
-        ax2.tick_params(axis='y', labelcolor="#b91c1c", labelsize=8)
-        plot_recessions(ax1, usrec, start)
-        ax1.axhline(0, color=AXIS_COLOR, lw=0.8)
-        lines1, labels1 = ax1.get_legend_handles_labels()
-        lines2, labels2 = ax2.get_legend_handles_labels()
-        ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper right",
-                   facecolor="#ffffff", edgecolor=AXIS_COLOR,
-                   labelcolor=TEXT_COLOR, fontsize=8)
-        plt.xticks(rotation=45)
-        style_fig(fig, [ax1, ax2])
-        ax2.set_facecolor(CHART_BG)
-        fig.suptitle("Employment Change & 6-Month Diffusion Index — Last 3 Years")
-        plt.tight_layout()
-        st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
-        st.pyplot(fig)
-        st.markdown("</div>", unsafe_allow_html=True)
-        plt.close(fig)
-    else:
-        st.info("ℹ️  Diffusion data not found. Place `tcb6mosdiffusion.xlsx` in the `data/` folder.")
+    fig, ax1 = plt.subplots(figsize=(12, 4))
+    ax1.bar(df_d_f.index, df_d_f["Job Growth"], color="#1a3a6b", width=20, alpha=0.5,
+            label=f"Job Growth: {df_d_f['Job Growth'].dropna().index[-1].strftime('%b')} @ {df_d_f['Job Growth'].dropna().iloc[-1]:,.0f}")
+    ax1.plot(df_d_f.index, df_d_f["3MMA"], color="#1a3a6b", lw=2,
+             label=f"3MMA: {df_d_f['3MMA'].dropna().index[-1].strftime('%b')} @ {df_d_f['3MMA'].dropna().iloc[-1]:,.0f}")
+    ax1.set_ylabel("Employment Change (000s)", color=TEXT_COLOR)
+    ax2 = ax1.twinx()
+    ax2.plot(df_d_f.index, df_d_f["Diffusion"], color="#b91c1c", lw=2,
+             label=f"6-Mo Diffusion: {df_d_f['Diffusion'].dropna().index[-1].strftime('%b')} @ {df_d_f['Diffusion'].dropna().iloc[-1]:.1f}%")
+    ax2.axhline(50, color="#b8860b", lw=1, linestyle="--", alpha=0.8, label="50 = Neutral")
+    ax2.set_ylabel("Diffusion Index (%)", color="#b91c1c")
+    ax2.tick_params(axis='y', labelcolor="#b91c1c", labelsize=8)
+    plot_recessions(ax1, usrec, start)
+    ax1.axhline(0, color=AXIS_COLOR, lw=0.8)
+    lines1, labels1 = ax1.get_legend_handles_labels()
+    lines2, labels2 = ax2.get_legend_handles_labels()
+    ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper right",
+               facecolor="#ffffff", edgecolor=AXIS_COLOR,
+               labelcolor=TEXT_COLOR, fontsize=8)
+    plt.xticks(rotation=45)
+    style_fig(fig, [ax1, ax2])
+    ax2.set_facecolor(CHART_BG)
+    fig.suptitle("Employment Change & 6-Month Diffusion Index — Last 3 Years")
+    plt.tight_layout()
+    st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
+    st.pyplot(fig)
+    st.markdown("</div>", unsafe_allow_html=True)
+    plt.close(fig)
