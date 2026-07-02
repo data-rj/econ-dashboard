@@ -438,7 +438,8 @@ if section == "🏛  US Economy":
         plt.close(fig)
 
     with col2:
-        start = latest_gdp_date - pd.DateOffset(years=10)
+        yrs_gdp_long = years_control("Years", 10, "yrs_gdp_long")
+        start = latest_gdp_date - pd.DateOffset(years=yrs_gdp_long)
         df_f2 = pd.DataFrame({"QoQ": gdp.pct_change(1)*100, "YoY": gdp_yoy, "R4Q": gdp_ttm_yoy}).dropna()
         df_f2 = df_f2[df_f2.index >= start]
 
@@ -470,7 +471,8 @@ if section == "🏛  US Economy":
         sp500, sp500ew = load_equities()
 
     latest_eq = max(sp500["Close"].index.max(), sp500ew["Close"].index.max())
-    start_eq  = latest_eq - pd.DateOffset(years=1)
+    yrs_equity = years_control("Years", 1, "yrs_equity")
+    start_eq  = latest_eq - pd.DateOffset(years=yrs_equity)
     sp_f   = sp500["Close"][sp500["Close"].index >= start_eq]
     spew_f = sp500ew["Close"][sp500ew["Close"].index >= start_eq]
 
@@ -506,7 +508,8 @@ if section == "🏛  US Economy":
     # ── Treasury Spreads ──
     st.markdown("<div class='section-header'>Treasury Spreads</div>", unsafe_allow_html=True)
     t_df = pd.DataFrame({"10Y-3M": t10t3, "10Y-2Y": t10t2}).resample("W").last().dropna()
-    start_t = t_df.index.max() - pd.DateOffset(years=5)
+    yrs_treasury = years_control("Years", 5,"yrs_treasury")
+    start_t = t_df.index.max() - pd.DateOffset(years=yrs_treasury)
     t_f = t_df[t_df.index >= start_t]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -536,7 +539,8 @@ if section == "🏛  US Economy":
 
     with col1:
         inf_df = pd.DataFrame({"CPI YoY": cpi_yoy, "Core CPI YoY": core_cpi_yoy}).dropna()
-        start_i = inf_df.index.max() - pd.DateOffset(years=10)
+        yrs_cpi_macro = years_control("Years", 10, "yrs_cpi_macro")
+        start_i = inf_df.index.max() - pd.DateOffset(years=yrs_cpi_macro)
         inf_f = inf_df[inf_df.index >= start_i]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(inf_f.index, inf_f["CPI YoY"],      color="#1a3a6b", lw=2,
@@ -565,7 +569,8 @@ if section == "🏛  US Economy":
             "Trimmed CPI": trim_cpi,
             "Trimmed PCE": trim_pce,
         }).dropna()
-        start_t2 = trim_df.index.max() - pd.DateOffset(years=20)
+        yrs_trim = years_control("Years", 20, "yrs_trim")
+        start_t2 = trim_df.index.max() - pd.DateOffset(years=yrs_trim)
         trim_f = trim_df[trim_df.index >= start_t2]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(trim_f.index, trim_f["Core CPI"],    color="#1a3a6b", lw=2,
@@ -646,7 +651,8 @@ elif section == "👤  The Consumer":
     # Income vs Spending
     st.markdown("<div class='section-header'>Income vs. Spending</div>", unsafe_allow_html=True)
     pce_pi_df = pd.DataFrame({"PCE YoY": real_pce_yoy, "PI YoY": real_pi_yoy}).dropna()
-    start = pce_pi_df.index.max() - pd.DateOffset(years=10)
+    yrs_pce_pi = years_control("Years", 10, "yrs_pce_pi")
+    start = pce_pi_df.index.max() - pd.DateOffset(years=yrs_pce_pi)
     pce_pi_f = pce_pi_df[pce_pi_df.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -677,7 +683,8 @@ elif section == "👤  The Consumer":
     col1, col2 = st.columns(2)
     with col1:
         inf_df = pd.DataFrame({"PCE Deflator YoY": pce_yoy, "Core PCE YoY": core_pce_yoy}).dropna()
-        start  = inf_df.index.max() - pd.DateOffset(years=10)
+        yrs_pce_defl = years_control("Years", 10, "yrs_pce_defl")
+        start  = inf_df.index.max() - pd.DateOffset(years=yrs_pce_defl)
         inf_f  = inf_df[inf_df.index >= start]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(inf_f.index, inf_f["PCE Deflator YoY"], color="#1a3a6b", lw=2,
@@ -701,7 +708,8 @@ elif section == "👤  The Consumer":
 
     with col2:
         inf_df2 = pd.DataFrame({"CPI YoY": cpi_yoy, "Core CPI YoY": core_cpi_yoy}).dropna()
-        start   = inf_df2.index.max() - pd.DateOffset(years=10)
+        yrs_cpi_consumer = years_control("Years", 10, "yrs_cpi_consumer")
+        start   = inf_df2.index.max() - pd.DateOffset(years=yrs_cpi_consumer)
         inf_f2  = inf_df2[inf_df2.index >= start]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(inf_f2.index, inf_f2["CPI YoY"],      color="#1a3a6b", lw=2,
@@ -737,7 +745,8 @@ elif section == "👤  The Consumer":
         cci_3mma  = sentiment.rolling(3).mean()
         cci_12mma = sentiment.rolling(12).mean()
         df_cci = pd.DataFrame({"CCI": sentiment, "3MMA": cci_3mma, "12MMA": cci_12mma}).dropna()
-        start = df_cci.index.max() - pd.DateOffset(years=20)
+        yrs_cci = years_control("Years", 20, "yrs_cci")
+        start = df_cci.index.max() - pd.DateOffset(years=yrs_cci)
         df_cci_f = df_cci[df_cci.index >= start]
 
         fig, ax = plt.subplots(figsize=(12, 4))
@@ -765,7 +774,8 @@ elif section == "👤  The Consumer":
     # Initial Claims
     st.markdown("<div class='section-header'>Unemployment Claims</div>", unsafe_allow_html=True)
     df_ic = pd.DataFrame({"Claims": ic, "3Mos MA": ic_3mma}).dropna()
-    start = df_ic.index.max() - pd.DateOffset(years=3)
+    yrs_claims = years_control("Years", 3, "yrs_claims")
+    start = df_ic.index.max() - pd.DateOffset(years=yrs_claims)
     df_ic_f = df_ic[df_ic.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -845,7 +855,8 @@ elif section == "🏢  Corporate America":
         "3MMA":   indpro_3mma_roc,
         "12MMA":  indpro.rolling(12).mean().pct_change(12) * 100,
     }).dropna()
-    start = ip_df.index.max() - pd.DateOffset(years=10)
+    yrs_indpro = years_control("Years", 10, "yrs_indpro")
+    start = ip_df.index.max() - pd.DateOffset(years=yrs_indpro)
     ip_f  = ip_df[ip_df.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -876,7 +887,8 @@ elif section == "🏢  Corporate America":
 
     with col1:
         no_df = pd.DataFrame({"3MMA YoY": neworder_3mma_y, "12MMA YoY": neworder_12mma_y}).dropna()
-        start = no_df.index.max() - pd.DateOffset(years=10)
+        yrs_neworders = years_control("Years", 10, "yrs_neworders")
+        start = no_df.index.max() - pd.DateOffset(years=yrs_neworders)
         no_f  = no_df[no_df.index >= start]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(no_f.index, no_f["3MMA YoY"],  color="#1a3a6b", lw=2,
@@ -899,7 +911,8 @@ elif section == "🏢  Corporate America":
 
     with col2:
         ppi_df = pd.DataFrame({"PPI YoY": ppi_yoy, "Core PPI YoY": ppi_core_yoy}).dropna()
-        start  = ppi_df.index.max() - pd.DateOffset(years=10)
+        yrs_ppi = years_control("Years", 10, "yrs_ppi")
+        start  = ppi_df.index.max() - pd.DateOffset(years=yrs_ppi)
         ppi_f  = ppi_df[ppi_df.index >= start]
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(ppi_f.index, ppi_f["PPI YoY"],      color="#1a3a6b", lw=2,
@@ -938,7 +951,8 @@ elif section == "🏢  Corporate America":
         pmi_serv = pmi_serv[pmi_serv.index.notna()]
 
         common_end = min(pmi_man.index.max(), pmi_serv.index.max())
-        start = common_end - pd.DateOffset(years=10)
+        yrs_pmi = years_control("Years", 10, "yrs_pmi")
+        start = common_end - pd.DateOffset(years=yrs_pmi)
         pmi_man_f  = pmi_man[pmi_man.index >= start]
         pmi_serv_f = pmi_serv[pmi_serv.index >= start]
 
@@ -969,7 +983,8 @@ elif section == "🏢  Corporate America":
     del_df = pd.DataFrame({"Delinquency Rate": delinq, "Charge-Off Rate": chargeoff})
     del_df.index = del_df.index + pd.offsets.QuarterEnd(0)
     del_df = del_df.dropna()
-    start  = del_df.index.max() - pd.DateOffset(years=20)
+    yrs_delinq = years_control("Years", 20, "yrs_delinq")
+    start  = del_df.index.max() - pd.DateOffset(years=yrs_delinq)
     del_f  = del_df[del_df.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -1044,7 +1059,8 @@ elif section == "📐  Other Indicators":
     # M2 vs CPI
     st.markdown("<div class='section-header'>M2 Money Supply vs. CPI</div>", unsafe_allow_html=True)
     m2_df = pd.DataFrame({"M2 YoY": m2_yoy, "CPI YoY": cpi_yoy}).dropna()
-    start = m2_df.index.max() - pd.DateOffset(years=5)
+    yrs_m2 = years_control("Years", 5, "yrs_m2")
+    start = m2_df.index.max() - pd.DateOffset(years=yrs_m2)
     m2_f  = m2_df[m2_df.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -1073,7 +1089,8 @@ elif section == "📐  Other Indicators":
         "Productivity YoY": prod_yoy,
         "Employment YoY":   emp_lev_yoy,
     }).dropna()
-    start = pot_df.index.max() - pd.DateOffset(years=10)
+    yrs_potgdp = years_control("Years", 10, "yrs_potgdp")
+    start = pot_df.index.max() - pd.DateOffset(years=yrs_potgdp)
     pot_f = pot_df[pot_df.index >= start]
 
     fig, ax = plt.subplots(figsize=(12, 4))
@@ -1108,7 +1125,8 @@ elif section == "📐  Other Indicators":
         "3MMA":        emp_3mma,
         "Diffusion":   diffusion,
     })
-    start = df_d.index.max() - pd.DateOffset(years=3)
+    yrs_diffusion = years_control("Years", 3, "yrs_diffusion")
+    start = df_d.index.max() - pd.DateOffset(years=yrs_diffusion)
     df_d_f = df_d[df_d.index >= start].dropna(subset=["Job Growth"])
 
     fig, ax1 = plt.subplots(figsize=(12, 4))
