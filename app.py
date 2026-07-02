@@ -210,7 +210,7 @@ def load_fred_series():
         "real_pce":         "PCEC96",
         "real_pi":          "W875RX1",
         "employ":           "PAYEMS",
-        "employ_diffusion": "SMS00000000000000022",
+        "employ_diffusion": "SMS00000000000000023",
         "real_priv_inv":    "GPDIC1",
         "real_gov_inv":     "GCEC1",
         "real_netexp":      "NETEXC",
