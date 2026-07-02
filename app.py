@@ -1092,7 +1092,7 @@ elif section == "📐  Other Indicators":
 
     # Employment diffusion — FRED
     st.markdown("<div class='section-header'>Employment Diffusion</div>", unsafe_allow_html=True)
-    diffusion = D["employ_diffusion_6mo"]
+    diffusion = D["employ_diffusion"]
     employ    = D["employ"]
     emp_chg   = employ.diff(1)
     emp_3mma  = emp_chg.rolling(3).mean()
