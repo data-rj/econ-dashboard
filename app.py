@@ -217,6 +217,7 @@ def load_fred_series():
         "real_pi":          "W875RX1",
         "employ":           "PAYEMS",
         "employ_diffusion": "SMS00000000000000023",
+        "savings_rate":     "PSAVERT",
         "real_priv_inv":    "GPDIC1",
         "real_gov_inv":     "GCEC1",
         "real_netexp":      "NETEXC",
@@ -603,6 +604,7 @@ elif section == "👤  The Consumer":
 
     real_pce  = D["real_pce"]
     real_pi   = D["real_pi"]
+    savings_rate = D["savings_rate"]
     pce_index = D["pce_index"]
     core_pce  = D["core_pce_index"]
     cpi       = D["cpi"]
@@ -650,7 +652,7 @@ elif section == "👤  The Consumer":
 
     # Income vs Spending
     st.markdown("<div class='section-header'>Income vs. Spending</div>", unsafe_allow_html=True)
-    pce_pi_df = pd.DataFrame({"PCE YoY": real_pce_yoy, "PI YoY": real_pi_yoy}).dropna()
+    pce_pi_df = pd.DataFrame({"PCE YoY": real_pce_yoy, "PI YoY": real_pi_yoy, "Savings Rate": savings_rate}).dropna()
     yrs_pce_pi = years_control("Years", 10, "yrs_pce_pi")
     start = pce_pi_df.index.max() - pd.DateOffset(years=yrs_pce_pi)
     pce_pi_f = pce_pi_df[pce_pi_df.index >= start]
@@ -660,6 +662,8 @@ elif section == "👤  The Consumer":
             label=f"Real Consumption: {pce_pi_f.index.max().strftime('%b')} @ {pce_pi_f['PCE YoY'].iloc[-1]:.1f}%")
     ax.plot(pce_pi_f.index, pce_pi_f["PI YoY"],  color="#b91c1c", lw=2,
             label=f"Real Income (excl transfers): {pce_pi_f.index.max().strftime('%b')} @ {pce_pi_f['PI YoY'].iloc[-1]:.1f}%")
+    ax.plot(pce_pi_f.index, pce_pi_f["Savings Rate"], color="#b8860b", lw=2,
+            label=f"Personal Savings Rate: {pce_pi_f.index.max().strftime('%b')} @ {pce_pi_f['Savings Rate'].iloc[-1]:.1f}%")
     ax.fill_between(pce_pi_f.index, pce_pi_f["PCE YoY"], pce_pi_f["PI YoY"],
                     where=(pce_pi_f["PCE YoY"] > pce_pi_f["PI YoY"]),
                     color="#b91c1c", alpha=0.08, label="Spending > Income")
