@@ -569,19 +569,25 @@ if section == "🏛  US Economy":
             "Core PCE":    core_pce_yoy,
             "Trimmed CPI": trim_cpi,
             "Trimmed PCE": trim_pce,
-        }).dropna()
+        }).dropna(how="all")
+
         yrs_trim = years_control("Years", 20, "yrs_trim")
         start_t2 = trim_df.index.max() - pd.DateOffset(years=yrs_trim)
         trim_f = trim_df[trim_df.index >= start_t2]
+
+        def series_label(name):
+            s = trim_f[name].dropna()
+            return f"{name}: {s.index[-1].strftime('%b')} @ {s.iloc[-1]:.1f}%"
+
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(trim_f.index, trim_f["Core CPI"],    color="#1a3a6b", lw=2,
-                label=f"Core CPI: {trim_f.index.max().strftime('%b')} @ {trim_f['Core CPI'].iloc[-1]:.1f}%")
+            label=series_label("Core CPI"))
         ax.plot(trim_f.index, trim_f["Core PCE"],    color="#b91c1c", lw=2,
-                label=f"Core PCE: {trim_f.index.max().strftime('%b')} @ {trim_f['Core PCE'].iloc[-1]:.1f}%")
+            label=series_label("Core PCE"))
         ax.plot(trim_f.index, trim_f["Trimmed CPI"], color="#6a8caf", lw=1.5, linestyle="--",
-                label=f"Trimmed CPI: {trim_f.index.max().strftime('%b')} @ {trim_f['Trimmed CPI'].iloc[-1]:.1f}%")
+            label=series_label("Trimmed CPI"))
         ax.plot(trim_f.index, trim_f["Trimmed PCE"], color="#c2621f", lw=1.5, linestyle="--",
-                label=f"Trimmed PCE: {trim_f.index.max().strftime('%b')} @ {trim_f['Trimmed PCE'].iloc[-1]:.1f}%")
+            label=series_label("Trimmed PCE"))
         ax.axhline(2, color="#b8860b", lw=1, linestyle="--", alpha=0.7, label="2% Target")
         plot_recessions(ax, usrec, start_t2)
         ax.axhline(0, color=AXIS_COLOR, lw=0.8)
