@@ -1,0 +1,133 @@
+Symbol,Security,GICS Sector
+AAPL,Apple Inc.,Information Technology
+MSFT,Microsoft Corp.,Information Technology
+NVDA,NVIDIA Corp.,Information Technology
+AVGO,Broadcom Inc.,Information Technology
+ORCL,Oracle Corp.,Information Technology
+CRM,Salesforce Inc.,Information Technology
+ADBE,Adobe Inc.,Information Technology
+CSCO,Cisco Systems Inc.,Information Technology
+ACN,Accenture plc,Information Technology
+IBM,International Business Machines Corp.,Information Technology
+TXN,Texas Instruments Inc.,Information Technology
+QCOM,Qualcomm Inc.,Information Technology
+AMD,Advanced Micro Devices Inc.,Information Technology
+INTC,Intel Corp.,Information Technology
+NOW,ServiceNow Inc.,Information Technology
+INTU,Intuit Inc.,Information Technology
+AMAT,Applied Materials Inc.,Information Technology
+UNH,UnitedHealth Group Inc.,Health Care
+JNJ,Johnson & Johnson,Health Care
+LLY,Eli Lilly and Co.,Health Care
+ABBV,AbbVie Inc.,Health Care
+MRK,Merck & Co. Inc.,Health Care
+PFE,Pfizer Inc.,Health Care
+TMO,Thermo Fisher Scientific Inc.,Health Care
+ABT,Abbott Laboratories,Health Care
+DHR,Danaher Corp.,Health Care
+BMY,Bristol-Myers Squibb Co.,Health Care
+AMGN,Amgen Inc.,Health Care
+GILD,Gilead Sciences Inc.,Health Care
+MDT,Medtronic plc,Health Care
+ISRG,Intuitive Surgical Inc.,Health Care
+CVS,CVS Health Corp.,Health Care
+CI,Cigna Group,Health Care
+SYK,Stryker Corp.,Health Care
+BDX,Becton Dickinson and Co.,Health Care
+ZTS,Zoetis Inc.,Health Care
+BRK-B,Berkshire Hathaway Inc.,Financials
+JPM,JPMorgan Chase & Co.,Financials
+V,Visa Inc.,Financials
+MA,Mastercard Inc.,Financials
+BAC,Bank of America Corp.,Financials
+WFC,Wells Fargo & Co.,Financials
+GS,Goldman Sachs Group Inc.,Financials
+MS,Morgan Stanley,Financials
+AXP,American Express Co.,Financials
+SPGI,S&P Global Inc.,Financials
+BLK,BlackRock Inc.,Financials
+SCHW,Charles Schwab Corp.,Financials
+C,Citigroup Inc.,Financials
+PNC,PNC Financial Services Group Inc.,Financials
+USB,U.S. Bancorp,Financials
+CB,Chubb Ltd.,Financials
+PGR,Progressive Corp.,Financials
+MMC,Marsh & McLennan Companies Inc.,Financials
+AON,Aon plc,Financials
+AMZN,Amazon.com Inc.,Consumer Discretionary
+TSLA,Tesla Inc.,Consumer Discretionary
+HD,Home Depot Inc.,Consumer Discretionary
+MCD,McDonald's Corp.,Consumer Discretionary
+NKE,Nike Inc.,Consumer Discretionary
+LOW,Lowe's Companies Inc.,Consumer Discretionary
+SBUX,Starbucks Corp.,Consumer Discretionary
+TJX,TJX Companies Inc.,Consumer Discretionary
+BKNG,Booking Holdings Inc.,Consumer Discretionary
+ORLY,O'Reilly Automotive Inc.,Consumer Discretionary
+MAR,Marriott International Inc.,Consumer Discretionary
+GM,General Motors Co.,Consumer Discretionary
+F,Ford Motor Co.,Consumer Discretionary
+CMG,Chipotle Mexican Grill Inc.,Consumer Discretionary
+GOOGL,Alphabet Inc. (Class A),Communication Services
+META,Meta Platforms Inc.,Communication Services
+NFLX,Netflix Inc.,Communication Services
+DIS,Walt Disney Co.,Communication Services
+CMCSA,Comcast Corp.,Communication Services
+VZ,Verizon Communications Inc.,Communication Services
+T,AT&T Inc.,Communication Services
+TMUS,T-Mobile US Inc.,Communication Services
+EA,Electronic Arts Inc.,Communication Services
+GE,GE Aerospace,Industrials
+CAT,Caterpillar Inc.,Industrials
+RTX,RTX Corp.,Industrials
+HON,Honeywell International Inc.,Industrials
+UPS,United Parcel Service Inc.,Industrials
+BA,Boeing Co.,Industrials
+DE,Deere & Co.,Industrials
+LMT,Lockheed Martin Corp.,Industrials
+UNP,Union Pacific Corp.,Industrials
+ADP,Automatic Data Processing Inc.,Industrials
+ETN,Eaton Corp. plc,Industrials
+ITW,Illinois Tool Works Inc.,Industrials
+MMM,3M Co.,Industrials
+PG,Procter & Gamble Co.,Consumer Staples
+KO,Coca-Cola Co.,Consumer Staples
+PEP,PepsiCo Inc.,Consumer Staples
+WMT,Walmart Inc.,Consumer Staples
+COST,Costco Wholesale Corp.,Consumer Staples
+PM,Philip Morris International Inc.,Consumer Staples
+MO,Altria Group Inc.,Consumer Staples
+CL,Colgate-Palmolive Co.,Consumer Staples
+MDLZ,Mondelez International Inc.,Consumer Staples
+TGT,Target Corp.,Consumer Staples
+KMB,Kimberly-Clark Corp.,Consumer Staples
+XOM,Exxon Mobil Corp.,Energy
+CVX,Chevron Corp.,Energy
+COP,ConocoPhillips,Energy
+SLB,SLB,Energy
+EOG,EOG Resources Inc.,Energy
+MPC,Marathon Petroleum Corp.,Energy
+PSX,Phillips 66,Energy
+OXY,Occidental Petroleum Corp.,Energy
+WMB,Williams Companies Inc.,Energy
+NEE,NextEra Energy Inc.,Utilities
+DUK,Duke Energy Corp.,Utilities
+SO,Southern Co.,Utilities
+D,Dominion Energy Inc.,Utilities
+AEP,American Electric Power Co. Inc.,Utilities
+EXC,Exelon Corp.,Utilities
+SRE,Sempra,Utilities
+PLD,Prologis Inc.,Real Estate
+AMT,American Tower Corp.,Real Estate
+EQIX,Equinix Inc.,Real Estate
+CCI,Crown Castle Inc.,Real Estate
+PSA,Public Storage,Real Estate
+O,Realty Income Corp.,Real Estate
+SPG,Simon Property Group Inc.,Real Estate
+LIN,Linde plc,Materials
+APD,Air Products and Chemicals Inc.,Materials
+SHW,Sherwin-Williams Co.,Materials
+ECL,Ecolab Inc.,Materials
+FCX,Freeport-McMoRan Inc.,Materials
+NEM,Newmont Corp.,Materials
+DD,DuPont de Nemours Inc.,Materials

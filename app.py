@@ -257,6 +257,89 @@ def load_equities():
     sp500ew = yf.download('RSP',   start='2003-05-01', interval='1wk', auto_adjust=True, progress=False)
     return sp500, sp500ew
 
+# ── S&P 500 constituents + fundamentals ─────────────────────────────────────────
+_REVENUE_ROWS  = ["Total Revenue", "TotalRevenue", "Operating Revenue"]
+_EARNINGS_ROWS = ["Net Income", "NetIncome", "Net Income Common Stockholders",
+                   "Net Income Continuous Operations"]
+
+@st.cache_data(ttl=86400, show_spinner="Loading S&P 500 constituent list...")
+def load_sp500_constituents():
+    """Symbol / Security / GICS Sector for the current S&P 500. Tries a live
+    pull from Wikipedia first; falls back to the bundled seed list in data/
+    (a partial, large-cap sample) if that fails, e.g. no network access."""
+    try:
+        tables = pd.read_html("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies")
+        df = tables[0][["Symbol", "Security", "GICS Sector"]].copy()
+        df["Symbol"] = df["Symbol"].str.replace(".", "-", regex=False)
+        return df.reset_index(drop=True)
+    except Exception:
+        df = load_local_file("sp500_constituents.csv", "csv")
+        return df if df is not None else pd.DataFrame(columns=["Symbol", "Security", "GICS Sector"])
+
+def _pick_row(df, candidates):
+    for name in candidates:
+        if name in df.index:
+            return df.loc[name]
+    return None
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def fetch_company_financials(ticker):
+    """Annual revenue & net income history for one ticker, oldest -> newest.
+    Returns None if the ticker has no usable statement data."""
+    try:
+        stmt = yf.Ticker(ticker).income_stmt
+        if stmt is None or stmt.empty:
+            return None
+        stmt = stmt[sorted(stmt.columns)]
+        revenue  = _pick_row(stmt, _REVENUE_ROWS)
+        earnings = _pick_row(stmt, _EARNINGS_ROWS)
+        if revenue is None or earnings is None:
+            return None
+        out = pd.DataFrame({"Revenue": revenue, "Earnings": earnings}).dropna(how="all")
+        return out if len(out) >= 2 else None
+    except Exception:
+        return None
+
+def growth_metrics(fin_df):
+    """Latest YoY growth % and multi-year CAGR % for revenue & earnings."""
+    years = len(fin_df) - 1
+    rev, earn = fin_df["Revenue"], fin_df["Earnings"]
+    return {
+        "rev_yoy":   (rev.iloc[-1] / rev.iloc[-2] - 1) * 100 if rev.iloc[-2] else np.nan,
+        "earn_yoy":  (earn.iloc[-1] / earn.iloc[-2] - 1) * 100 if earn.iloc[-2] else np.nan,
+        "rev_cagr":  ((rev.iloc[-1] / rev.iloc[0]) ** (1 / years) - 1) * 100 if years > 0 and rev.iloc[0] > 0 else np.nan,
+        "earn_cagr": ((earn.iloc[-1] / earn.iloc[0]) ** (1 / years) - 1) * 100 if years > 0 and earn.iloc[0] > 0 else np.nan,
+        "years":     years,
+    }
+
+@st.cache_data(ttl=86400, show_spinner="Pulling live financials from Yahoo Finance...")
+def sample_sp500_growth(tickers_df, sample_n, seed=42):
+    """Random sample of constituents with revenue/earnings growth stats.
+    Sampling (rather than all ~500 names) keeps this responsive and avoids
+    Yahoo Finance rate limits."""
+    sample = tickers_df.sample(n=min(sample_n, len(tickers_df)), random_state=seed)
+    rows, failed = [], 0
+    for _, row in sample.iterrows():
+        fin = fetch_company_financials(row["Symbol"])
+        if fin is None:
+            failed += 1
+            continue
+        m = growth_metrics(fin)
+        rows.append({
+            "Ticker": row["Symbol"], "Company": row["Security"], "Sector": row["GICS Sector"],
+            "Revenue Growth YoY": m["rev_yoy"], "Earnings Growth YoY": m["earn_yoy"],
+            "Revenue CAGR": m["rev_cagr"], "Earnings CAGR": m["earn_cagr"],
+        })
+    return pd.DataFrame(rows), failed, len(sample)
+
+def _fmt_pct(v):
+    return "N/A" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:+.1f}%"
+
+def _pct_class(v):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return ""
+    return "metric-pos" if v > 0 else "metric-neg"
+
 def load_local_file(filename, file_type="excel"):
     base = os.path.dirname(__file__)
     path = os.path.join(base, "data", filename)
@@ -310,7 +393,8 @@ with st.sidebar:
 
     section = st.radio(
         "Navigate",
-        ["🏛  US Economy", "👤  The Consumer", "🏢  Corporate America", "📐  Other Indicators"],
+        ["🏛  US Economy", "👤  The Consumer", "🏢  Corporate America",
+         "📈  S&P 500 Growth", "📐  Other Indicators"],
         label_visibility="collapsed"
     )
 
@@ -1019,7 +1103,175 @@ elif section == "🏢  Corporate America":
     plt.close(fig)
 
 # ════════════════════════════════════════════════════════════════════════════════
-# SECTION 4 — OTHER INDICATORS
+# SECTION 4 — S&P 500 REVENUE & EARNINGS GROWTH
+# ════════════════════════════════════════════════════════════════════════════════
+elif section == "📈  S&P 500 Growth":
+
+    st.caption(
+        "Revenue & earnings growth pulled live from company income statements via `yfinance`, "
+        "mapped to current S&P 500 constituents (Wikipedia, cached daily with an offline fallback "
+        "list). Pulling all ~500 tickers on every load would be slow and risks Yahoo Finance rate "
+        "limits, so the index-wide view runs on a random sample instead."
+    )
+
+    constituents = load_sp500_constituents()
+    if constituents.empty:
+        st.error("Could not load the S&P 500 constituent list.")
+        st.stop()
+
+    tab_index, tab_company = st.tabs(["📊  Index-Wide Trends", "🔍  Company Deep Dive"])
+
+    # ── Index-wide sample view ──
+    with tab_index:
+        st.markdown("<div class='section-header'>Sample-Based Growth Snapshot</div>", unsafe_allow_html=True)
+        col_a, col_b = st.columns([3, 1])
+        with col_a:
+            sample_n = st.slider("Sample size (# of S&P 500 companies)", 10, 150, 40, step=10,
+                                  key="sp500_sample_n")
+        with col_b:
+            st.markdown("<br>", unsafe_allow_html=True)
+            run = st.button("Run analysis", use_container_width=True)
+
+        if run:
+            st.session_state["sp500_growth_result"] = sample_sp500_growth(constituents, sample_n)
+
+        result = st.session_state.get("sp500_growth_result")
+        if result is None:
+            st.info("Choose a sample size and click **Run analysis** to pull live financials.")
+        else:
+            gdf, failed, attempted = result
+            if gdf.empty:
+                st.warning("No usable financial data returned for this sample — try running again.")
+            else:
+                med_rev  = gdf["Revenue Growth YoY"].median()
+                med_earn = gdf["Earnings Growth YoY"].median()
+                st.markdown(f"""
+                <div class='metric-row'>
+                  <div class='metric-card'>
+                    <div class='metric-label'>Median Revenue Growth YoY</div>
+                    <div class='metric-value {_pct_class(med_rev)}'>{_fmt_pct(med_rev)}</div>
+                    <div class='metric-sub'>Sample of {len(gdf)} companies</div>
+                  </div>
+                  <div class='metric-card'>
+                    <div class='metric-label'>Median Earnings Growth YoY</div>
+                    <div class='metric-value {_pct_class(med_earn)}'>{_fmt_pct(med_earn)}</div>
+                    <div class='metric-sub'>Net income, latest FY vs. prior</div>
+                  </div>
+                  <div class='metric-card'>
+                    <div class='metric-label'>Companies Analyzed</div>
+                    <div class='metric-value'>{len(gdf)} / {attempted}</div>
+                    <div class='metric-sub'>{failed} skipped (no data)</div>
+                  </div>
+                </div>
+                """, unsafe_allow_html=True)
+
+                st.markdown("<div class='section-header'>Median Growth by Sector</div>", unsafe_allow_html=True)
+                sector_df = gdf.groupby("Sector")[["Revenue Growth YoY", "Earnings Growth YoY"]].median().dropna(how="all")
+                sector_df = sector_df.sort_values("Revenue Growth YoY")
+                if not sector_df.empty:
+                    fig, ax = plt.subplots(figsize=(12, max(4, 0.45 * len(sector_df))))
+                    y = np.arange(len(sector_df))
+                    ax.barh(y - 0.2, sector_df["Revenue Growth YoY"],  height=0.4, color="#1a3a6b", label="Revenue Growth YoY")
+                    ax.barh(y + 0.2, sector_df["Earnings Growth YoY"], height=0.4, color="#b91c1c", label="Earnings Growth YoY")
+                    ax.set_yticks(y)
+                    ax.set_yticklabels(sector_df.index)
+                    ax.axvline(0, color=AXIS_COLOR, lw=0.8)
+                    ax.xaxis.set_major_formatter(mtick.StrMethodFormatter('{x:.0f}%'))
+                    ax.tick_params(axis='x', top=True, labeltop=True, bottom=True, direction='inout')
+                    style_fig(fig, [ax])
+                    legend_style(ax)
+                    fig.suptitle("Median YoY Revenue & Earnings Growth by GICS Sector")
+                    plt.tight_layout()
+                    st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
+                    st.pyplot(fig)
+                    st.markdown("</div>", unsafe_allow_html=True)
+                    plt.close(fig)
+
+                st.markdown("<div class='section-header'>Fastest & Slowest Revenue Growers</div>", unsafe_allow_html=True)
+                display_cols = ["Ticker", "Company", "Sector", "Revenue Growth YoY", "Earnings Growth YoY"]
+                fmt = {"Revenue Growth YoY": "{:+.1f}%", "Earnings Growth YoY": "{:+.1f}%"}
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.markdown("**Top 10 — Revenue Growth**")
+                    st.dataframe(
+                        gdf.sort_values("Revenue Growth YoY", ascending=False)[display_cols].head(10).style.format(fmt),
+                        hide_index=True, use_container_width=True,
+                    )
+                with col2:
+                    st.markdown("**Bottom 10 — Revenue Growth**")
+                    st.dataframe(
+                        gdf.sort_values("Revenue Growth YoY", ascending=True)[display_cols].head(10).style.format(fmt),
+                        hide_index=True, use_container_width=True,
+                    )
+
+    # ── Single-company deep dive ──
+    with tab_company:
+        st.markdown("<div class='section-header'>Company Financial Trends</div>", unsafe_allow_html=True)
+        ordered = constituents.sort_values("Symbol")
+        options = (ordered["Symbol"] + " — " + ordered["Security"]).tolist()
+        choice = st.selectbox("Company", options, index=0, key="sp500_company_choice")
+        ticker = choice.split(" — ")[0]
+
+        fin = fetch_company_financials(ticker)
+        if fin is None:
+            st.warning(f"No financial statement data available for {ticker}.")
+        else:
+            m = growth_metrics(fin)
+            st.markdown(f"""
+            <div class='metric-row'>
+              <div class='metric-card'>
+                <div class='metric-label'>Revenue Growth YoY</div>
+                <div class='metric-value {_pct_class(m["rev_yoy"])}'>{_fmt_pct(m["rev_yoy"])}</div>
+                <div class='metric-sub'>Latest FY vs. prior</div>
+              </div>
+              <div class='metric-card'>
+                <div class='metric-label'>Earnings Growth YoY</div>
+                <div class='metric-value {_pct_class(m["earn_yoy"])}'>{_fmt_pct(m["earn_yoy"])}</div>
+                <div class='metric-sub'>Net income, latest FY vs. prior</div>
+              </div>
+              <div class='metric-card'>
+                <div class='metric-label'>Revenue CAGR ({m["years"]}Y)</div>
+                <div class='metric-value {_pct_class(m["rev_cagr"])}'>{_fmt_pct(m["rev_cagr"])}</div>
+                <div class='metric-sub'>Annualized</div>
+              </div>
+              <div class='metric-card'>
+                <div class='metric-label'>Earnings CAGR ({m["years"]}Y)</div>
+                <div class='metric-value {_pct_class(m["earn_cagr"])}'>{_fmt_pct(m["earn_cagr"])}</div>
+                <div class='metric-sub'>Annualized</div>
+              </div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            fin_yoy = fin.pct_change() * 100
+            fin_labels = [d.strftime("%Y") if hasattr(d, "strftime") else str(d) for d in fin.index]
+
+            def _combo_chart(col_name, color, title):
+                fig, ax1 = plt.subplots(figsize=(12, 4))
+                ax1.bar(fin_labels, fin[col_name] / 1e9, color=color, alpha=0.6, label=f"{col_name} ($B)")
+                ax1.set_ylabel(f"{col_name} ($B)", color=TEXT_COLOR)
+                ax2 = ax1.twinx()
+                ax2.plot(fin_labels, fin_yoy[col_name], color="#b91c1c", lw=2, marker="o", label="YoY Growth %")
+                ax2.axhline(0, color=AXIS_COLOR, lw=0.8)
+                ax2.set_ylabel("YoY Growth (%)", color="#b91c1c")
+                ax2.tick_params(axis='y', labelcolor="#b91c1c", labelsize=8)
+                lines1, labels1 = ax1.get_legend_handles_labels()
+                lines2, labels2 = ax2.get_legend_handles_labels()
+                ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper left",
+                           facecolor="#ffffff", edgecolor=AXIS_COLOR, labelcolor=TEXT_COLOR, fontsize=8)
+                style_fig(fig, [ax1, ax2])
+                ax2.set_facecolor(CHART_BG)
+                fig.suptitle(f"{ticker} — {title}")
+                plt.tight_layout()
+                st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
+                st.pyplot(fig)
+                st.markdown("</div>", unsafe_allow_html=True)
+                plt.close(fig)
+
+            _combo_chart("Revenue",  "#1a3a6b", "Annual Revenue & YoY Growth")
+            _combo_chart("Earnings", "#14532d", "Annual Net Income & YoY Growth")
+
+# ════════════════════════════════════════════════════════════════════════════════
+# SECTION 5 — OTHER INDICATORS
 # ════════════════════════════════════════════════════════════════════════════════
 elif section == "📐  Other Indicators":
 
