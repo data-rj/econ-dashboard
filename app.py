@@ -261,6 +261,7 @@ def load_equities():
 _REVENUE_ROWS  = ["Total Revenue", "TotalRevenue", "Operating Revenue"]
 _EARNINGS_ROWS = ["Net Income", "NetIncome", "Net Income Common Stockholders",
                    "Net Income Continuous Operations"]
+_EBITDA_ROWS   = ["EBITDA", "Normalized EBITDA"]
 
 @st.cache_data(ttl=86400, show_spinner="Loading S&P 500 constituent list...")
 def load_sp500_constituents():
@@ -284,8 +285,9 @@ def _pick_row(df, candidates):
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def fetch_company_financials(ticker):
-    """Annual revenue & net income history for one ticker, oldest -> newest.
-    Returns None if the ticker has no usable statement data."""
+    """Annual revenue, EBITDA & net income history for one ticker, oldest -> newest.
+    EBITDA is optional (many financials/REITs don't report it) and comes back as
+    NaN when missing. Returns None if the ticker has no usable Revenue/Earnings data."""
     try:
         stmt = yf.Ticker(ticker).income_stmt
         if stmt is None or stmt.empty:
@@ -293,9 +295,12 @@ def fetch_company_financials(ticker):
         stmt = stmt[sorted(stmt.columns)]
         revenue  = _pick_row(stmt, _REVENUE_ROWS)
         earnings = _pick_row(stmt, _EARNINGS_ROWS)
+        ebitda   = _pick_row(stmt, _EBITDA_ROWS)
         if revenue is None or earnings is None:
             return None
-        out = pd.DataFrame({"Revenue": revenue, "Earnings": earnings}).dropna(how="all")
+        data = {"Revenue": revenue, "Earnings": earnings}
+        data["EBITDA"] = ebitda if ebitda is not None else np.nan
+        out = pd.DataFrame(data).dropna(subset=["Revenue", "Earnings"], how="all")
         return out if len(out) >= 2 else None
     except Exception:
         return None
@@ -312,25 +317,52 @@ def growth_metrics(fin_df):
         "years":     years,
     }
 
-@st.cache_data(ttl=86400, show_spinner="Pulling live financials from Yahoo Finance...")
-def sample_sp500_growth(tickers_df, sample_n, seed=42):
-    """Random sample of constituents with revenue/earnings growth stats.
-    Sampling (rather than all ~500 names) keeps this responsive and avoids
-    Yahoo Finance rate limits."""
+_AGG_METRICS = ["Revenue", "EBITDA", "Earnings"]
+
+@st.cache_data(ttl=86400, show_spinner="Aggregating S&P 500 financial trends...")
+def aggregate_sp500_trend(tickers_df, sample_n, seed=42):
+    """Index-level annual YoY growth trend for Revenue, EBITDA & Net Income.
+
+    Rather than averaging individual companies' growth rates, this sums each
+    metric across a live sample of constituents for every fiscal year, then
+    takes YoY growth of those sums -- a value-weighted proxy for aggregate
+    corporate America growth. Each year-over-year step only counts companies
+    that reported in both years, so entrants/exits from the sample don't
+    distort the trend. Sampling (rather than all ~500 names) keeps this
+    responsive and avoids Yahoo Finance rate limits. Fiscal years are bucketed
+    by the calendar year of the period-end date, so off-calendar fiscal years
+    (e.g. Sep/Jun year-ends) are an approximation.
+    """
     sample = tickers_df.sample(n=min(sample_n, len(tickers_df)), random_state=seed)
-    rows, failed = [], 0
+    long_rows, failed = [], 0
     for _, row in sample.iterrows():
         fin = fetch_company_financials(row["Symbol"])
         if fin is None:
             failed += 1
             continue
-        m = growth_metrics(fin)
-        rows.append({
-            "Ticker": row["Symbol"], "Company": row["Security"], "Sector": row["GICS Sector"],
-            "Revenue Growth YoY": m["rev_yoy"], "Earnings Growth YoY": m["earn_yoy"],
-            "Revenue CAGR": m["rev_cagr"], "Earnings CAGR": m["earn_cagr"],
-        })
-    return pd.DataFrame(rows), failed, len(sample)
+        for dt, vals in fin.iterrows():
+            long_rows.append({
+                "Ticker": row["Symbol"], "FY": dt.year,
+                "Revenue": vals.get("Revenue"), "EBITDA": vals.get("EBITDA"),
+                "Earnings": vals.get("Earnings"),
+            })
+    long_df = pd.DataFrame(long_rows)
+    if long_df.empty:
+        return pd.DataFrame(), failed, len(sample)
+
+    years = sorted(long_df["FY"].unique())
+    records = []
+    for metric in _AGG_METRICS:
+        wide = long_df.pivot_table(index="Ticker", columns="FY", values=metric)
+        for y0, y1 in zip(years[:-1], years[1:]):
+            if y0 not in wide.columns or y1 not in wide.columns:
+                continue
+            paired = wide[[y0, y1]].dropna()
+            if paired.empty or paired[y0].sum() == 0:
+                continue
+            growth = (paired[y1].sum() / paired[y0].sum() - 1) * 100
+            records.append({"Metric": metric, "FiscalYear": y1, "YoY Growth": growth, "N": len(paired)})
+    return pd.DataFrame(records), failed, len(sample)
 
 def _fmt_pct(v):
     return "N/A" if v is None or (isinstance(v, float) and np.isnan(v)) else f"{v:+.1f}%"
@@ -1121,9 +1153,16 @@ elif section == "📈  S&P 500 Growth":
 
     tab_index, tab_company = st.tabs(["📊  Index-Wide Trends", "🔍  Company Deep Dive"])
 
-    # ── Index-wide sample view ──
+    # ── Index-wide aggregate trend ──
     with tab_index:
-        st.markdown("<div class='section-header'>Sample-Based Growth Snapshot</div>", unsafe_allow_html=True)
+        st.markdown("<div class='section-header'>Aggregate S&P 500 Growth Trend</div>", unsafe_allow_html=True)
+        st.caption(
+            "Revenue, EBITDA, and net income are summed across a live sample of S&P 500 constituents "
+            "for each fiscal year, then compared year-over-year — a value-weighted proxy for aggregate "
+            "corporate America growth, not a median of individual company growth rates. EBITDA coverage "
+            "runs lower than Revenue/Net Income since it isn't a standard line item for financials and "
+            "some other sectors. A proxy for economic growth, not a substitute for GDP data."
+        )
         col_a, col_b = st.columns([3, 1])
         with col_a:
             sample_n = st.slider("Sample size (# of S&P 500 companies)", 10, 150, 40, step=10,
@@ -1133,75 +1172,68 @@ elif section == "📈  S&P 500 Growth":
             run = st.button("Run analysis", use_container_width=True)
 
         if run:
-            st.session_state["sp500_growth_result"] = sample_sp500_growth(constituents, sample_n)
+            st.session_state["sp500_growth_trend"] = aggregate_sp500_trend(constituents, sample_n)
 
-        result = st.session_state.get("sp500_growth_result")
+        result = st.session_state.get("sp500_growth_trend")
         if result is None:
             st.info("Choose a sample size and click **Run analysis** to pull live financials.")
         else:
-            gdf, failed, attempted = result
-            if gdf.empty:
+            growth_df, failed, attempted = result
+            if growth_df.empty:
                 st.warning("No usable financial data returned for this sample — try running again.")
             else:
-                med_rev  = gdf["Revenue Growth YoY"].median()
-                med_earn = gdf["Earnings Growth YoY"].median()
-                st.markdown(f"""
-                <div class='metric-row'>
-                  <div class='metric-card'>
-                    <div class='metric-label'>Median Revenue Growth YoY</div>
-                    <div class='metric-value {_pct_class(med_rev)}'>{_fmt_pct(med_rev)}</div>
-                    <div class='metric-sub'>Sample of {len(gdf)} companies</div>
-                  </div>
-                  <div class='metric-card'>
-                    <div class='metric-label'>Median Earnings Growth YoY</div>
-                    <div class='metric-value {_pct_class(med_earn)}'>{_fmt_pct(med_earn)}</div>
-                    <div class='metric-sub'>Net income, latest FY vs. prior</div>
-                  </div>
-                  <div class='metric-card'>
-                    <div class='metric-label'>Companies Analyzed</div>
-                    <div class='metric-value'>{len(gdf)} / {attempted}</div>
-                    <div class='metric-sub'>{failed} skipped (no data)</div>
-                  </div>
-                </div>
-                """, unsafe_allow_html=True)
+                chart_df = growth_df.pivot(index="FiscalYear", columns="Metric", values="YoY Growth").sort_index()
+                n_df = growth_df.pivot(index="FiscalYear", columns="Metric", values="N").sort_index()
+                latest_year = chart_df.index.max()
 
-                st.markdown("<div class='section-header'>Median Growth by Sector</div>", unsafe_allow_html=True)
-                sector_df = gdf.groupby("Sector")[["Revenue Growth YoY", "Earnings Growth YoY"]].median().dropna(how="all")
-                sector_df = sector_df.sort_values("Revenue Growth YoY")
-                if not sector_df.empty:
-                    fig, ax = plt.subplots(figsize=(12, max(4, 0.45 * len(sector_df))))
-                    y = np.arange(len(sector_df))
-                    ax.barh(y - 0.2, sector_df["Revenue Growth YoY"],  height=0.4, color="#1a3a6b", label="Revenue Growth YoY")
-                    ax.barh(y + 0.2, sector_df["Earnings Growth YoY"], height=0.4, color="#b91c1c", label="Earnings Growth YoY")
-                    ax.set_yticks(y)
-                    ax.set_yticklabels(sector_df.index)
-                    ax.axvline(0, color=AXIS_COLOR, lw=0.8)
-                    ax.xaxis.set_major_formatter(mtick.StrMethodFormatter('{x:.0f}%'))
-                    ax.tick_params(axis='x', top=True, labeltop=True, bottom=True, direction='inout')
+                metric_labels = {"Revenue": "Revenue Growth YoY", "EBITDA": "EBITDA Growth YoY",
+                                  "Earnings": "Net Income Growth YoY"}
+                cards = []
+                for metric, label in metric_labels.items():
+                    val = chart_df[metric].get(latest_year) if metric in chart_df.columns else np.nan
+                    n_val = n_df[metric].get(latest_year) if metric in n_df.columns else None
+                    n = 0 if n_val is None or (isinstance(n_val, float) and np.isnan(n_val)) else int(n_val)
+                    cards.append(f"""
+                      <div class='metric-card'>
+                        <div class='metric-label'>{label}</div>
+                        <div class='metric-value {_pct_class(val)}'>{_fmt_pct(val)}</div>
+                        <div class='metric-sub'>FY{latest_year} · {n} companies</div>
+                      </div>""")
+                st.markdown(f"<div class='metric-row'>{''.join(cards)}</div>", unsafe_allow_html=True)
+                st.caption(f"Sample: {attempted - failed} of {attempted} companies had usable statement data.")
+
+                colors = {"Revenue": "#1a3a6b", "EBITDA": "#b8860b", "Earnings": "#b91c1c"}
+                fig, ax = plt.subplots(figsize=(12, 4))
+                plotted = False
+                for metric, label in metric_labels.items():
+                    if metric not in chart_df.columns:
+                        continue
+                    series = chart_df[metric].dropna()
+                    if series.empty:
+                        continue
+                    plotted = True
+                    ax.plot(series.index.astype(str), series.values, marker="o", lw=2,
+                            color=colors[metric],
+                            label=f"{label}: FY{series.index[-1]} @ {series.iloc[-1]:+.1f}%")
+                if plotted:
+                    ax.axhline(0, color=AXIS_COLOR, lw=0.8)
+                    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter('{x:.0f}%'))
+                    ax.tick_params(axis='y', right=True, labelright=True, left=True, direction='inout')
                     style_fig(fig, [ax])
                     legend_style(ax)
-                    fig.suptitle("Median YoY Revenue & Earnings Growth by GICS Sector")
+                    fig.suptitle("S&P 500 Aggregate YoY Growth — Revenue, EBITDA & Net Income")
                     plt.tight_layout()
                     st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
                     st.pyplot(fig)
                     st.markdown("</div>", unsafe_allow_html=True)
-                    plt.close(fig)
+                else:
+                    st.warning("Not enough overlapping fiscal years in this sample to chart a trend — try a larger sample.")
+                plt.close(fig)
 
-                st.markdown("<div class='section-header'>Fastest & Slowest Revenue Growers</div>", unsafe_allow_html=True)
-                display_cols = ["Ticker", "Company", "Sector", "Revenue Growth YoY", "Earnings Growth YoY"]
-                fmt = {"Revenue Growth YoY": "{:+.1f}%", "Earnings Growth YoY": "{:+.1f}%"}
-                col1, col2 = st.columns(2)
-                with col1:
-                    st.markdown("**Top 10 — Revenue Growth**")
+                with st.expander("Underlying aggregate figures"):
                     st.dataframe(
-                        gdf.sort_values("Revenue Growth YoY", ascending=False)[display_cols].head(10).style.format(fmt),
-                        hide_index=True, use_container_width=True,
-                    )
-                with col2:
-                    st.markdown("**Bottom 10 — Revenue Growth**")
-                    st.dataframe(
-                        gdf.sort_values("Revenue Growth YoY", ascending=True)[display_cols].head(10).style.format(fmt),
-                        hide_index=True, use_container_width=True,
+                        chart_df.rename(columns=metric_labels).style.format("{:+.1f}%", na_rep="N/A"),
+                        use_container_width=True,
                     )
 
     # ── Single-company deep dive ──
