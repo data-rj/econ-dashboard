@@ -6,3 +6,4 @@ yfinance
 openpyxl
 pandas-datareader
 numpy
+lxml
