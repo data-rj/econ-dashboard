@@ -240,6 +240,9 @@ def load_fred_series():
         "anxavs":           "ANXAVS",
         "aumno":            "AUMNO",
         "pcuomfgomfg":      "PCUOMFGOMFG",
+        "mnfctrisa":        "MNFCTRISA",
+        "amtmfi":           "AMTMFI",
+        "amtmwi":           "AMTMWI",
         "ten_three_spread": "T10Y3M",
         "ten_two_spread":   "T10Y2Y",
         "usrec":            "USREC",
@@ -1110,6 +1113,54 @@ elif section == "🏢  Corporate America":
     style_fig(fig, [ax1, ax2])
     ax2.set_facecolor(CHART_BG)
     fig.suptitle(f"Nondefense Capital Goods Ex-Aircraft — Real, PPI-Deflated ({yrs_c1} Years)")
+    plt.tight_layout()
+    st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
+    st.pyplot(fig)
+    st.markdown("</div>", unsafe_allow_html=True)
+    plt.close(fig)
+
+    # Manufacturing Cycle and Inventory Stress
+    st.markdown("<div class='section-header'>Manufacturing Cycle and Inventory Stress</div>", unsafe_allow_html=True)
+    st.caption(
+        "Total Manufacturers' Inventories-to-Shipments Ratio (MNFCTRISA) on the left axis vs. "
+        "Finished Goods (AMTMFI) and Work-in-Process (AMTMWI) Inventories on the right axis."
+    )
+    mnfctrisa = D["mnfctrisa"]
+    amtmfi    = D["amtmfi"]
+    amtmwi    = D["amtmwi"]
+
+    c2_df = pd.DataFrame({
+        "Inventories/Shipments Ratio": mnfctrisa,
+        "Finished Goods Inventories":  amtmfi,
+        "Work-in-Process Inventories": amtmwi,
+    }).dropna()
+    yrs_c2 = years_control("Years", 10, "yrs_mfg_cycle")
+    start = c2_df.index.max() - pd.DateOffset(years=yrs_c2)
+    c2_f = c2_df[c2_df.index >= start]
+
+    fig, ax1 = plt.subplots(figsize=(12, 4))
+    ax1.plot(c2_f.index, c2_f["Inventories/Shipments Ratio"], color="#1a3a6b", lw=2,
+             label=f"Inventories/Shipments Ratio: {c2_f.index.max().strftime('%b')} @ {c2_f['Inventories/Shipments Ratio'].iloc[-1]:.2f}")
+    ax1.set_ylabel("Inventories/Shipments Ratio", color=TEXT_COLOR)
+    ax1.yaxis.set_major_formatter(mtick.StrMethodFormatter('{x:.2f}'))
+
+    ax2 = ax1.twinx()
+    ax2.plot(c2_f.index, c2_f["Finished Goods Inventories"], color="#b91c1c", lw=2,
+             label=f"Finished Goods Inventories: {c2_f.index.max().strftime('%b')} @ {c2_f['Finished Goods Inventories'].iloc[-1]:,.0f}")
+    ax2.plot(c2_f.index, c2_f["Work-in-Process Inventories"], color="#1e7d32", lw=2,
+             label=f"Work-in-Process Inventories: {c2_f.index.max().strftime('%b')} @ {c2_f['Work-in-Process Inventories'].iloc[-1]:,.0f}")
+    ax2.set_ylabel("Inventories ($M)", color=TEXT_COLOR)
+    ax2.tick_params(axis='y', labelsize=8)
+
+    plot_recessions(ax1, usrec, start)
+    lines1, labels1 = ax1.get_legend_handles_labels()
+    lines2, labels2 = ax2.get_legend_handles_labels()
+    ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper left",
+               facecolor="#ffffff", edgecolor=AXIS_COLOR, labelcolor=TEXT_COLOR, fontsize=8)
+    plt.xticks(rotation=45)
+    style_fig(fig, [ax1, ax2])
+    ax2.set_facecolor(CHART_BG)
+    fig.suptitle(f"Manufacturing Cycle and Inventory Stress ({yrs_c2} Years)")
     plt.tight_layout()
     st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
     st.pyplot(fig)
