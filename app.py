@@ -240,7 +240,7 @@ def load_fred_series():
         "anxavs":           "ANXAVS",
         "amtmuo":           "AMTMUO",
         "pcuomfgomfg":      "PCUOMFGOMFG",
-        "mnfctrisa":        "MNFCTRISA",
+        "amtmis":           "AMTMIS",
         "amtmfi":           "AMTMFI",
         "amtmwi":           "AMTMWI",
         "ten_three_spread": "T10Y3M",
@@ -1131,22 +1131,22 @@ elif section == "🏢  Corporate America":
     # Manufacturing Cycle and Inventory Stress
     st.markdown("<div class='section-header'>Manufacturing Cycle and Inventory Stress</div>", unsafe_allow_html=True)
     st.caption(
-        "Total Manufacturers' Inventories-to-Shipments Ratio (MNFCTRISA) on the left axis vs. "
+        "Total Manufacturers' Inventories-to-Shipments Ratio (AMTMIS) on the left axis vs. "
         "Finished Goods (AMTMFI) and Work-in-Process (AMTMWI) Inventories on the right axis."
     )
-    mnfctrisa = D["mnfctrisa"]
-    amtmfi    = D["amtmfi"]
-    amtmwi    = D["amtmwi"]
+    amtmis = D["amtmis"]
+    amtmfi = D["amtmfi"]
+    amtmwi = D["amtmwi"]
 
     c2_df = pd.DataFrame({
-        "Inventories/Shipments Ratio": mnfctrisa,
+        "Inventories/Shipments Ratio": amtmis,
         "Finished Goods Inventories":  amtmfi,
         "Work-in-Process Inventories": amtmwi,
     }).dropna()
     if c2_df.empty:
         st.warning(
             "Not enough overlapping data to build this chart. Observations loaded — "
-            f"MNFCTRISA: {mnfctrisa.dropna().shape[0]}, AMTMFI: {amtmfi.dropna().shape[0]}, "
+            f"AMTMIS: {amtmis.dropna().shape[0]}, AMTMFI: {amtmfi.dropna().shape[0]}, "
             f"AMTMWI: {amtmwi.dropna().shape[0]}. A count of 0 means that FRED series failed "
             "to load or the ticker may be invalid — check for a \"Could not load ...\" warning above."
         )
