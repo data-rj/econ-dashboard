@@ -238,7 +238,7 @@ def load_fred_series():
         "dgorder":          "DGORDER",
         "neworder":         "NEWORDER",
         "anxavs":           "ANXAVS",
-        "aumno":            "AUMNO",
+        "amtmuo":           "AMTMUO",
         "pcuomfgomfg":      "PCUOMFGOMFG",
         "mnfctrisa":        "MNFCTRISA",
         "amtmfi":           "AMTMFI",
@@ -1070,26 +1070,26 @@ elif section == "🏢  Corporate America":
     st.caption(
         "New Orders (NEWORDER) and Shipments (ANXAVS), both Nondefense Capital Goods Excluding "
         "Aircraft, are deflated by PCUOMFGOMFG (nominal ÷ index/100) and shown as YoY % change; "
-        "Unfilled Orders (AUMNO) is deflated the same way but shown as a real level on the right axis."
+        "Unfilled Orders (AMTMUO) is deflated the same way but shown as a real level on the right axis."
     )
     anxavs      = D["anxavs"]
-    aumno       = D["aumno"]
+    amtmuo      = D["amtmuo"]
     pcuomfgomfg = D["pcuomfgomfg"]
 
     neworder_real_yoy = (neworder / (pcuomfgomfg / 100)).pct_change(12) * 100
     anxavs_real_yoy    = (anxavs   / (pcuomfgomfg / 100)).pct_change(12) * 100
-    aumno_real         = aumno     / (pcuomfgomfg / 100)
+    amtmuo_real        = amtmuo    / (pcuomfgomfg / 100)
 
     c1_df = pd.DataFrame({
         "New Orders Real YoY":     neworder_real_yoy,
         "Shipments Real YoY":      anxavs_real_yoy,
-        "Unfilled Orders Real":    aumno_real,
+        "Unfilled Orders Real":    amtmuo_real,
     }).dropna()
     if c1_df.empty:
         st.warning(
             "Not enough overlapping data to build this chart. Observations loaded — "
             f"NEWORDER: {neworder.dropna().shape[0]}, ANXAVS: {anxavs.dropna().shape[0]}, "
-            f"AUMNO: {aumno.dropna().shape[0]}, PCUOMFGOMFG: {pcuomfgomfg.dropna().shape[0]}. "
+            f"AMTMUO: {amtmuo.dropna().shape[0]}, PCUOMFGOMFG: {pcuomfgomfg.dropna().shape[0]}. "
             "A count of 0 means that FRED series failed to load or the ticker may be invalid — "
             "check for a \"Could not load ...\" warning above."
         )
