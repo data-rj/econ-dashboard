@@ -237,6 +237,9 @@ def load_fred_series():
         "chargeoff":        "CORBLACBS",
         "dgorder":          "DGORDER",
         "neworder":         "NEWORDER",
+        "anxavs":           "ANXAVS",
+        "aumno":            "AUMNO",
+        "pcuomfgomfg":      "PCUOMFGOMFG",
         "ten_three_spread": "T10Y3M",
         "ten_two_spread":   "T10Y2Y",
         "usrec":            "USREC",
@@ -1058,6 +1061,59 @@ elif section == "🏢  Corporate America":
         st.pyplot(fig)
         st.markdown("</div>", unsafe_allow_html=True)
         plt.close(fig)
+
+    # New Orders, ANXAVS & AUMNO — Real (PPI-deflated)
+    st.markdown("<div class='section-header'>New Orders & Related Series — Real (PPI-Deflated)</div>", unsafe_allow_html=True)
+    st.caption(
+        "NEWORDER and ANXAVS are deflated by PCUOMFGOMFG (nominal ÷ index/100) and shown as "
+        "YoY % change; AUMNO is deflated the same way but shown as a real level on the right axis."
+    )
+    anxavs      = D["anxavs"]
+    aumno       = D["aumno"]
+    pcuomfgomfg = D["pcuomfgomfg"]
+
+    neworder_real_yoy = (neworder / (pcuomfgomfg / 100)).pct_change(12) * 100
+    anxavs_real_yoy    = (anxavs   / (pcuomfgomfg / 100)).pct_change(12) * 100
+    aumno_real         = aumno     / (pcuomfgomfg / 100)
+
+    c1_df = pd.DataFrame({
+        "NEWORDER Real YoY": neworder_real_yoy,
+        "ANXAVS Real YoY":   anxavs_real_yoy,
+        "AUMNO Real":        aumno_real,
+    }).dropna()
+    yrs_c1 = years_control("Years", 10, "yrs_neworder_real")
+    start = c1_df.index.max() - pd.DateOffset(years=yrs_c1)
+    c1_f = c1_df[c1_df.index >= start]
+
+    fig, ax1 = plt.subplots(figsize=(12, 4))
+    ax1.plot(c1_f.index, c1_f["NEWORDER Real YoY"], color="#1a3a6b", lw=2,
+             label=f"NEWORDER (Real) YoY: {c1_f.index.max().strftime('%b')} @ {c1_f['NEWORDER Real YoY'].iloc[-1]:.1f}%")
+    ax1.plot(c1_f.index, c1_f["ANXAVS Real YoY"], color="#b91c1c", lw=2,
+             label=f"ANXAVS (Real) YoY: {c1_f.index.max().strftime('%b')} @ {c1_f['ANXAVS Real YoY'].iloc[-1]:.1f}%")
+    ax1.axhline(0, color=AXIS_COLOR, lw=0.8)
+    ax1.set_ylabel("YoY % Change (Real)", color=TEXT_COLOR)
+    ax1.yaxis.set_major_formatter(mtick.StrMethodFormatter('{x:.0f}%'))
+
+    ax2 = ax1.twinx()
+    ax2.plot(c1_f.index, c1_f["AUMNO Real"], color="#1e7d32", lw=2,
+             label=f"AUMNO (Real): {c1_f.index.max().strftime('%b')} @ {c1_f['AUMNO Real'].iloc[-1]:,.1f}")
+    ax2.set_ylabel("AUMNO (Real Level)", color="#1e7d32")
+    ax2.tick_params(axis='y', labelcolor="#1e7d32", labelsize=8)
+
+    plot_recessions(ax1, usrec, start)
+    lines1, labels1 = ax1.get_legend_handles_labels()
+    lines2, labels2 = ax2.get_legend_handles_labels()
+    ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper left",
+               facecolor="#ffffff", edgecolor=AXIS_COLOR, labelcolor=TEXT_COLOR, fontsize=8)
+    plt.xticks(rotation=45)
+    style_fig(fig, [ax1, ax2])
+    ax2.set_facecolor(CHART_BG)
+    fig.suptitle(f"New Orders & Related Series — Real, PPI-Deflated ({yrs_c1} Years)")
+    plt.tight_layout()
+    st.markdown("<div class='chart-wrap'>", unsafe_allow_html=True)
+    st.pyplot(fig)
+    st.markdown("</div>", unsafe_allow_html=True)
+    plt.close(fig)
 
     # PMI — local files
     st.markdown("<div class='section-header'>Purchasing Managers Index</div>", unsafe_allow_html=True)
