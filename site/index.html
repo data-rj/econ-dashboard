@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macro Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#14375e; --ink:#2b2f36; --mute:#5b6470; --line:#dde2e8; --bg:#fff; --panel:#f5f7fa;
+          --c1:#14375e; --c2:#d97706; --c3:#2a9d8f; --up:#b42318; --dn:#067647; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'IBM Plex Sans',system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1400px; margin:0 auto; padding:16px 20px 60px; }
+  .eyebrow { font:600 .72rem 'IBM Plex Mono',monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--navy); }
+  h1 { margin:2px 0 4px; font-size:1.7rem; font-weight:600; color:#14213d; }
+  .meta { font:400 .75rem 'IBM Plex Mono',monospace; color:var(--mute); }
+  .banner { margin:10px 0; padding:8px 12px; background:#fff4e5; border:1px solid #f5c26b; border-radius:6px; font-size:.85rem; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:14px 0 10px; }
+  .seg button { font:600 .75rem 'IBM Plex Mono',monospace; padding:6px 11px; border:1px solid var(--line); background:#fff; color:var(--mute); cursor:pointer; margin-left:-1px; }
+  .seg button:first-child { border-radius:6px 0 0 6px; margin-left:0; } .seg button:last-child { border-radius:0 6px 6px 0; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  label.chk { font-size:.82rem; color:var(--mute); display:flex; gap:6px; align-items:center; cursor:pointer; }
+  /* summary table */
+  .tblwrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; }
+  table { width:100%; border-collapse:collapse; font-size:.84rem; min-width:720px; }
+  th { text-align:right; font:600 .68rem 'IBM Plex Mono',monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); padding:8px 10px; background:var(--panel); border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  td { padding:7px 10px; border-bottom:1px solid #eef1f4; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.row { cursor:pointer; } tr.row:hover td { background:#f8fafc; }
+  tr.lenshdr td { background:var(--panel); font:600 .7rem 'IBM Plex Mono',monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--navy); text-align:left; }
+  td.name { text-align:left; white-space:normal; min-width:230px; }
+  td.name small { display:block; color:var(--mute); font-size:.72rem; }
+  .pbar { display:inline-block; width:64px; height:6px; background:#e6eaef; border-radius:3px; vertical-align:middle; margin-left:8px; position:relative; }
+  .pbar i { position:absolute; left:0; top:0; bottom:0; border-radius:3px; background:var(--navy); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font:600 .68rem 'IBM Plex Mono',monospace; }
+  .b-High,.b-Elevated { background:#fee4e2; color:#912018; } .b-Low,.b-Subdued { background:#e0eaff; color:#1d3a8a; }
+  .b-Normal { background:#eef1f4; color:var(--mute); } .b-new { background:#d1fadf; color:#05603a; margin-left:6px; }
+  /* tabs + charts */
+  .tabs { display:flex; flex-wrap:wrap; gap:4px; margin:26px 0 10px; border-bottom:1px solid var(--line); }
+  .tab { padding:9px 14px; cursor:pointer; font-size:.88rem; color:var(--mute); border:1px solid transparent; border-bottom:none; border-radius:6px 6px 0 0; background:none; }
+  .tab small { display:block; font:400 .64rem 'IBM Plex Mono',monospace; color:#8a94a1; }
+  .tab.on { color:var(--navy); font-weight:600; background:#fff; border-color:var(--line); margin-bottom:-1px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(480px,1fr)); gap:14px; }
+  @media (max-width:560px){ .grid { grid-template-columns:1fr; } .wrap{padding:12px} }
+  .card { border:1px solid var(--line); border-radius:8px; padding:12px 12px 6px; background:#fff; scroll-margin-top:12px; }
+  .card.flash { box-shadow:0 0 0 2px var(--c2); }
+  .card h3 { margin:0; font-size:.98rem; font-weight:600; }
+  .card p { margin:3px 0 4px; font-size:.78rem; color:var(--mute); line-height:1.35; }
+  .chart { height:300px; }
+  .err { padding:20px; color:var(--up); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Macro Intelligence</div>
+  <h1>Economic Dashboard</h1>
+  <div class="meta" id="meta">Loading…</div>
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="controls">
+    <div class="seg" id="range"></div>
+    <label class="chk"><input type="checkbox" id="shade" checked> NBER recession shading</label>
+  </div>
+
+  <div class="tblwrap"><table id="summary"></table></div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script>
+const COLORS = ['#14375e', '#d97706', '#2a9d8f', '#7c3aed'];
+const RANGES = [['1Y',1],['3Y',3],['5Y',5],['10Y',10],['25Y',25],['Max',null]];
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+let D, activeLens, rangeYears = 10, drawn = {};   // drawn[panelId] = range it was last drawn at
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d) => v == null ? '–' : Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : v.toFixed(d ?? 2);
+const sgn = v => v == null ? '–' : (v > 0 ? '+' : '') + fmt(v);
+
+fetch('data/data.json', {cache: 'no-cache'}).then(r => r.json()).then(init)
+  .catch(e => { $('meta').innerHTML = '<span class="err">Could not load data/data.json: ' + e + '</span>'; });
+
+function init(d) {
+  D = d;
+  const g = new Date(D.generated);
+  $('meta').textContent = 'Data refreshed ' + g.toLocaleString([], {dateStyle:'medium', timeStyle:'short'}) +
+    ' · source FRED' + (D.failed_series.length ? ' · missing: ' + D.failed_series.join(', ') : '');
+  if (D.synthetic) { $('banner').hidden = false; $('banner').textContent = 'SYNTHETIC TEST DATA – values are random, not real economic data.'; }
+
+  $('range').innerHTML = RANGES.map(([l, y]) => `<button data-y="${y}" class="${y === rangeYears ? 'on' : ''}">${l}</button>`).join('');
+  $('range').onclick = e => { if (!e.target.dataset.y) return;
+    rangeYears = e.target.dataset.y === 'null' ? null : +e.target.dataset.y;
+    [...$('range').children].forEach(b => b.classList.toggle('on', b === e.target));
+    renderActive(); };
+  $('shade').onchange = () => { drawn = {}; renderActive(); };
+
+  buildSummary();
+  activeLens = D.lenses[0].id;
+  $('tabs').innerHTML = D.lenses.map(l => `<button class="tab" data-l="${l.id}">${l.name}<small>${l.tag}</small></button>`).join('');
+  $('tabs').onclick = e => { const t = e.target.closest('.tab'); if (t) setLens(t.dataset.l); };
+  setLens(activeLens);
+}
+
+function buildSummary() {
+  let h = '<tr><th>Indicator</th><th>Current</th><th>3M chg</th><th>10Y pctile</th><th>Regime</th><th>As of</th></tr>';
+  for (const l of D.lenses) {
+    const rows = D.summary.filter(r => r.lens === l.id);
+    if (!rows.length) continue;
+    h += `<tr class="lenshdr"><td colspan="6">${l.name}</td></tr>`;
+    for (const r of rows) {
+      const p = r.pct10y;
+      h += `<tr class="row" data-p="${r.panel}" data-l="${r.lens}">
+        <td class="name">${r.label}<small>${r.series} · ${r.units}${r.phase ? ' · ' + r.phase : ''}</small></td>
+        <td>${fmt(r.current)}</td><td>${sgn(r.chg3m)}</td>
+        <td>${p == null ? '–' : Math.round(p)}${p == null ? '' : `<span class="pbar"><i style="width:${p}%"></i></span>`}</td>
+        <td><span class="badge b-${r.regime}">${r.regime}</span></td>
+        <td>${r.asof || ''}${r.recent ? '<span class="badge b-new">NEW</span>' : ''}</td></tr>`;
+    }
+  }
+  $('summary').innerHTML = h;
+  $('summary').onclick = e => { const tr = e.target.closest('tr.row'); if (!tr) return;
+    setLens(tr.dataset.l);
+    const el = $('card-' + tr.dataset.p); el.scrollIntoView({behavior:'smooth', block:'start'});
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); };
+}
+
+function setLens(id) {
+  activeLens = id;
+  [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.l === id));
+  const panels = D.panels.filter(p => p.lens === id);
+  $('grid').innerHTML = panels.map(p => `<div class="card" id="card-${p.id}">
+      <h3>${p.title}${p.recent ? '<span class="badge b-new">UPDATED</span>' : ''}</h3>
+      <p>${p.note}</p><div class="chart" id="ch-${p.id}"></div></div>`).join('');
+  drawn = {};
+  renderActive();
+}
+
+function renderActive() { D.panels.filter(p => p.lens === activeLens).forEach(drawPanel); }
+
+function xBounds(p) {
+  const last = p.traces.reduce((m, t) => t.x.length && t.x[t.x.length - 1] > m ? t.x[t.x.length - 1] : m, '');
+  if (rangeYears == null) return [null, last];
+  const d = new Date(last); d.setFullYear(d.getFullYear() - rangeYears);
+  return [d.toISOString().slice(0, 10), last];
+}
+
+function yRange(p, axis, x0, x1) {
+  let lo = Infinity, hi = -Infinity;
+  for (const t of p.traces) { if (t.axis !== axis) continue;
+    for (let i = 0; i < t.x.length; i++) { const v = t.y[i];
+      if (v == null || (x0 && t.x[i] < x0) || t.x[i] > x1) continue;
+      if (v < lo) lo = v; if (v > hi) hi = v; } }
+  if (axis === 'y') for (const h of p.hlines || []) { if (h < lo) lo = h; if (h > hi) hi = h; }  // keep reference lines visible
+  if (axis === 'y2') for (const h of p.hlines2 || []) { if (h < lo) lo = h; if (h > hi) hi = h; }
+  if (!isFinite(lo)) return undefined;
+  const pad = (hi - lo || 1) * 0.08; return [lo - pad, hi + pad];
+}
+
+function drawPanel(p) {
+  const [x0, x1] = xBounds(p);
+  const hasY2 = p.traces.some(t => t.axis === 'y2');
+  const traces = p.traces.map((t, i) => ({
+    x: t.x, y: t.y, name: t.label, type: 'scatter', mode: 'lines', yaxis: t.axis === 'y2' ? 'y2' : 'y',
+    line: {color: COLORS[i % COLORS.length], width: 2, dash: t.dash || 'solid'},
+    hovertemplate: '%{y:,.2f}<extra>' + t.label + '</extra>', connectgaps: false }));
+
+  const shapes = [];
+  if ($('shade').checked) for (const [a, b] of D.recessions)
+    shapes.push({type:'rect', xref:'x', yref:'paper', x0:a, x1:b, y0:0, y1:1, fillcolor:'rgba(120,130,145,.18)', line:{width:0}, layer:'below'});
+  for (const h of p.hlines || []) shapes.push({type:'line', xref:'paper', yref:'y', x0:0, x1:1, y0:h, y1:h, line:{color:'#8a94a1', width:1, dash:'dash'}});
+  for (const h of p.hlines2 || []) shapes.push({type:'line', xref:'paper', yref:'y2', x0:0, x1:1, y0:h, y1:h, line:{color:'#8a94a1', width:1, dash:'dash'}});
+
+  const layout = {
+    margin: {l: 48, r: hasY2 ? 48 : 14, t: 8, b: 34}, height: 300, showlegend: true,
+    legend: {orientation: 'h', y: -0.15, font: {size: 11}}, hovermode: 'x unified', dragmode: TOUCH ? false : 'zoom',
+    font: {family: "'IBM Plex Sans',sans-serif", size: 11, color: '#2b2f36'}, paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+    xaxis: {range: [x0, x1], gridcolor: '#eef1f4', type: 'date'},
+    yaxis: {title: {text: p.units, font: {size: 10}}, gridcolor: '#eef1f4', zeroline: false, range: yRange(p, 'y', x0, x1)},
+    shapes };
+  if (hasY2) layout.yaxis2 = {title: {text: p.units2 || '', font: {size: 10}}, overlaying: 'y', side: 'right', showgrid: false, zeroline: false, range: yRange(p, 'y2', x0, x1)};
+
+  Plotly.react('ch-' + p.id, traces, layout, {responsive: true, displaylogo: false, displayModeBar: TOUCH ? false : 'hover',
+    modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d']});
+  drawn[p.id] = rangeYears;
+}
+</script>
+</body>
+</html>
